@@ -1,0 +1,6 @@
+index=linux sourcetype=linux_auth "Failed password"
+| rex "Failed password for (?:invalid user )?(?<username>\S+) from (?<source_ip>\d+\.\d+\.\d+\.\d+)"
+| stats count as failed_attempts by username source_ip
+| where failed_attempts >= 3
+| table username source_ip failed_attempts
+| sort - failed_attempts

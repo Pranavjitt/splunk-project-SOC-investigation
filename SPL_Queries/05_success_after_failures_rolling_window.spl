@@ -1,0 +1,11 @@
+index=linux sourcetype=linux_auth earliest=-30m
+("Failed password" OR "Accepted password")
+| rex field=_raw "Failed password for (?:invalid user )?(?<failed_user>\S+) from (?<failed_ip>\d+\.\d+\.\d+\.\d+)"
+| rex field=_raw "Accepted password for (?<success_user>\S+) from (?<success_ip>\d+\.\d+\.\d+\.\d+)"
+| eval username=coalesce(failed_user,success_user)
+| eval source_ip=coalesce(failed_ip,success_ip)
+| eval event_type=if(match(_raw,"Failed password"),"failed","success")
+| sort 0 _time
+| streamstats time_window=5m sum(eval(if(event_type="failed",1,0))) as failures_in_5m by username source_ip
+| where event_type="success" AND failures_in_5m>=2
+| table _time username source_ip failures_in_5m host

@@ -1,0 +1,4 @@
+index=linux sourcetype=linux_auth "Accepted password"
+| rex "Accepted password for (?<username>\S+) from (?<source_ip>\d+\.\d+\.\d+\.\d+)"
+| table _time host username source_ip _raw
+| sort - _time
